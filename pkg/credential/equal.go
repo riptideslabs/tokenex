@@ -45,7 +45,7 @@ func (a *Oauth2Creds) IsEqual(b *Oauth2Creds) bool {
 		return false
 	}
 
-	if a.Expiry != b.Expiry {
+	if !a.Expiry.Equal(b.Expiry) {
 		return false
 	}
 
@@ -77,7 +77,7 @@ func (a *AWSCreds) IsEqual(b *AWSCreds) bool {
 		return false
 	}
 
-	if a.Expires != b.Expires {
+	if !a.Expires.Equal(b.Expires) {
 		return false
 	}
 

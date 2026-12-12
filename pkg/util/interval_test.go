@@ -15,6 +15,11 @@ import (
 	"go.riptides.io/tokenex/pkg/util"
 )
 
+var (
+	errHandlerFailed = errors.New("handler failed")
+	errRunFailed     = errors.New("run failed")
+)
+
 // A non-positive interval must fail as an error, not panic inside
 // time.NewTicker: this helper runs in a background goroutine (for example the
 // oauth2ac auth-state cleanup), where a panic crashes the whole process.
@@ -68,7 +73,7 @@ func TestRunFuncAtIntervalRunsImmediatelyAndStopsOnCancel(t *testing.T) {
 
 	select {
 	case err := <-done:
-		assert.NoError(t, err)
+		require.NoError(t, err)
 	case <-time.After(5 * time.Second):
 		t.Fatal("did not stop after context cancellation")
 	}
@@ -77,13 +82,11 @@ func TestRunFuncAtIntervalRunsImmediatelyAndStopsOnCancel(t *testing.T) {
 func TestRunFuncAtIntervalPropagatesHandlerError(t *testing.T) {
 	t.Parallel()
 
-	handlerErr := errors.New("handler failed")
-
 	err := util.RunFuncAtIntervalWithErrorHandler(context.Background(), time.Hour, func(context.Context) error {
-		return errors.New("run failed")
-	}, func(err error) error {
-		return handlerErr
+		return errRunFailed
+	}, func(error) error {
+		return errHandlerFailed
 	})
 
-	assert.ErrorIs(t, err, handlerErr)
+	assert.ErrorIs(t, err, errHandlerFailed)
 }

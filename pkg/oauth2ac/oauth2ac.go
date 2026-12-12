@@ -9,6 +9,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -230,6 +231,10 @@ func NewCredentialsProvider(id string, cache cache.Cache, tokenStore TokenStorag
 		if o, ok := isCredentialsProviderOption(o); ok {
 			o.Apply(cp)
 		}
+	}
+
+	if cp.authStateCleanupInterval <= 0 {
+		return nil, fmt.Errorf("%w: %s", util.ErrInvalidInterval, cp.authStateCleanupInterval)
 	}
 
 	return cp, nil

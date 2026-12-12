@@ -21,6 +21,7 @@ import (
 
 	"go.riptides.io/tokenex/pkg/credential"
 	"go.riptides.io/tokenex/pkg/option"
+	"go.riptides.io/tokenex/pkg/util"
 )
 
 const validTokenResponse = `{"access_token":"at","refresh_token":"rt","token_type":"Bearer","expires_in":3600}`
@@ -104,6 +105,27 @@ func runRefresher(t *testing.T, runFor time.Duration, stored *oauth2.Token, toke
 	defer store.mu.Unlock()
 
 	return store.gets, requests.Load()
+}
+
+func TestNewCredentialsProviderRejectsNonPositiveAuthStateCleanupInterval(t *testing.T) {
+	t.Parallel()
+
+	cfg := &CredentialsConfig{
+		AuthorizationEndpointURL: "https://idp.example.com/authorize",
+		TokenEndpointURL:         "https://idp.example.com/token",
+		SecretRef:                SecretRef{Name: "name", Namespace: "namespace", Key: "key"},
+		RedirectURL:              "https://app.example.com/callback",
+	}
+
+	for _, interval := range []time.Duration{0, -time.Second} {
+		cp, err := NewCredentialsProvider("id", nil, &memStore{}, cfg, logr.Discard(), WithAuthStateCleanupInterval(interval))
+		require.ErrorIs(t, err, util.ErrInvalidInterval)
+		assert.Nil(t, cp)
+	}
+
+	cp, err := NewCredentialsProvider("id", nil, &memStore{}, cfg, logr.Discard(), WithAuthStateCleanupInterval(time.Second))
+	require.NoError(t, err)
+	assert.Equal(t, time.Second, cp.authStateCleanupInterval)
 }
 
 func TestRefresherDoesNotSpin(t *testing.T) {
